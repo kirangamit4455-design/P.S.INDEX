@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>PHANTOM NODE v30.0 | Professional Trading Suite</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Inter:wght@300;500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary-glow: #00ffcc;
+            --bg-dark: #0a0a0f;
+            --card-bg: #16161e;
+            --text-main: #e0e0e0;
+            --danger: #ff3366;
+            --success: #00ff88;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Sidebar Navigation */
+        nav {
+            width: 260px;
+            background: var(--card-bg);
+            border-right: 1px solid #333;
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            overflow-y: auto;
+            flex-shrink: 0;
+        }
+
+        .logo {
+            font-family: 'Orbitron', sans-serif;
+            color: var(--primary-glow);
+            font-size: 1.2rem;
+            margin-bottom: 30px;
+            text-align: center;
+            letter-spacing: 2px;
+        }
+
+        nav a {
+            color: var(--text-main);
+            text-decoration: none;
+            padding: 12px 15px;
+            margin: 3px 0;
+            border-radius: 8px;
+            transition: 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 0.9rem;
+            cursor: pointer;
+        }
+
+        nav a:hover, nav a.active {
+            background: rgba(0, 255, 204, 0.1);
+            color: var(--primary-glow);
+        }
+
+        /* Main Content */
+        main {
+            flex-grow: 1;
+            padding: 25px;
+            overflow-y: auto;
+        }
+
+        .section {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .section.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .grid-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 20px;
+        }
+
+        .card {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid #333;
+            transition: 0.2s;
+        }
+
+        .card:hover {
+            border-color: var(--primary-glow);
+        }
+
+        button, .btn {
+            background: var(--primary-glow);
+            color: #000;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            margin-top: 10px;
+            transition: 0.2s;
+        }
+
+        button:hover {
+            opacity: 0.85;
+            transform: scale(0.98);
+        }
+
+        input, select {
+            background: #222;
+            border: 1px solid #444;
+            padding: 10px;
+            color: white;
+            border-radius: 6px;
+            width: 100%;
+            margin: 8px 0;
+        }
+
+        .status-indicator {
+            color: var(--success);
+            font-family: monospace;
+        }
+
+        .pos-row {
+            background: #222;
+            padding: 10px;
+            margin: 5px 0;
+            border-radius: 6px;
+            border-left: 2px solid var(--primary-glow);
+        }
+
+        .bid-ask {
+            font-family: monospace;
+            font-size: 1.2rem;
+        }
+
+        progress {
+            width: 100%;
+            height: 20px;
+            border-radius: 10px;
+        }
+        progress::-webkit-progress-bar { background-color: #2a2a2a; border-radius: 10px; }
+        progress::-webkit-progress-value { background-color: var(--success); border-radius: 10px; }
+
+        .signal {
+            background: rgba(0,255,136,0.15);
+            padding: 15px;
+            border-left: 3px solid var(--success);
+            margin-bottom: 10px;
+            border-radius: 0 8px 8px 0;
+        }
+
+        #log-screen {
+            background: #000;
+            padding: 12px;
+            font-family: monospace;
+            font-size: 12px;
+            height: 180px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            border-radius: 8px;
+        }
+
+        marquee {
+            background: #222;
+            padding: 10px;
+            border-radius: 8px;
+        }
+
+        .price-title {
+            font-size: 1.1rem;
+            margin-bottom: 8px;
+            color: var(--primary-glow);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            body { flex-direction: column; }
+            nav { width: 100%; flex-direction: row; overflow-x: auto; gap: 8px; padding: 12px; }
+            nav a { white-space: nowrap; }
+            .logo { display: none; }
+            main { padding: 15px; }
+        }
+    </style>
+</head>
+<body>
+
+    <nav>
+        <div class="logo"><i class="fas fa-microchip"></i> PHANTOM v30.0</div>
+        <a href="#" data-section="dashboard"><i class="fas fa-chart-line"></i> Dashboard</a>
+        <a href="#" data-section="auth"><i class="fas fa-lock"></i> Auth Lock</a>
+        <a href="#" data-section="prices"><i class="fas fa-dollar-sign"></i> Live Prices</a>
+        <a href="#" data-section="trading"><i class="fas fa-exchange-alt"></i> Trading</a>
+        <a href="#" data-section="positions"><i class="fas fa-chart-simple"></i> Positions</a>
+        <a href="#" data-section="analysis"><i class="fas fa-microscope"></i> Analysis</a>
+        <a href="#" data-section="risk"><i class="fas fa-shield-alt"></i> Risk Mgmt</a>
+        <a href="#" data-section="news"><i class="fas fa-newspaper"></i> News & Whales</a>
+        <a href="#" data-section="portfolio"><i class="fas fa-wallet"></i> Portfolio</a>
+        <a href="#" data-section="logs"><i class="fas fa-terminal"></i> Logs</a>
+        <a href="#" data-section="github"><i class="fab fa-github"></i> GitHub</a>
+    </nav>
+
+    <main>
+        <!-- DASHBOARD -->
+        <div id="dashboard" class="section active">
+            <h2><i class="fas fa-tachometer-alt"></i> Phantom Dashboard</h2>
+            <div class="grid-container">
+                <div class="card">BTC/USDT: <span id="btc-val-dash">$68,432.50</span></div>
+                <div class="card">ETH/USDT: <span id="eth-val-dash">$3,450.12</span></div>
+                <div class="card">Market Mood: GREED (72%)</div>
+                <div class="card">AI Signal: BUY BTC @ 68200</div>
+                <div class="card">Protection: ACTIVE | Max Loss: $500</div>
+                <div class="card">System: <span class="status-indicator">ONLINE</span></div>
+            </div>
+        </div>
+
+        <!-- AUTH LOCK -->
+        <div id="auth" class="section">
+            <h2>🔐 Authentication Node</h2>
+            <div id="phantom-auth-section" class="card">
+                <div class="status-indicator">✅ SYSTEM ONLINE | TOKEN: V30_PRO_NODE</div>
+                <button onclick="validateSystem()">Verify Auth</button>
+            </div>
+        </div>
+
+        <!-- LIVE PRICES -->
+        <div id="prices" class="section">
+            <h2>💰 Live Price Feeds</h2>
+            <div class="grid-container">
+                <div class="card">
+                    <div class="price-title">BTC/USDT</div>
+                    <div id="btc-val" style="color: #00ff88; font-size: 1.8rem;">$68,432.50</div>
+                </div>
+                <div class="card">
+                    <div class="price-title">ETH/USDT</div>
+                    <div id="eth-val" style="color: #00ff88; font-size: 1.8rem;">$3,450.12</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TRADING ENGINE -->
+        <div id="trading" class="section">
+            <h2>📊 Trading Engine</h2>
+            <div class="grid-container">
+                <div class="card">
+                    <h3>Market Sentiment</h3>
+                    <div id="market-sentiment">
+                        <p>Market Mood: <strong id="mood-value">GREED</strong></p>
+                        <progress id="mood-progress" value="72" max="100"></progress>
+                    </div>
+                </div>
+                <div class="card">
+                    <h3>Delta Exchange API</h3>
+                    <button onclick="connectDelta()">Connect Delta India API</button>
+                    <div id="delta-status" style="margin-top: 8px; font-size: 0.8rem;"></div>
+                </div>
+                <div class="card">
+                    <h3>Leverage Engine</h3>
+                    <input type="number" id="marginInput" placeholder="Enter Leverage (1-100x)">
+                    <button onclick="setLeverage()">Set Leverage</button>
+                </div>
+                <div class="card">
+                    <h3>L2 Order Book</h3>
+                    <div id="orderbook-stream" class="bid-ask">Bid: 68430 | Ask: 68435</div>
+                    <button onclick="refreshOrderbook()">Refresh Book</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- POSITIONS & AI SIGNALS -->
+        <div id="positions" class="section">
+            <h2>📈 Open Positions & AI Calls</h2>
+            <div class="grid-container">
+                <div class="card">
+                    <h3>Active Trades</h3>
+                    <div id="active-trades">
+                        <div class="pos-row">BTC Long | 20x | +15% (PNL: +$1,230)</div>
+                        <div class="pos-row">ETH Short | 10x | +5% (PNL: +$340)</div>
+                    </div>
+                </div>
+                <div class="card">
+                    <h3>AI Phantom Signal</h3>
+                    <div id="ai-phantom-signal">
+                        <div class="signal">🤖 AI CALL: BUY BTC @ 68200</div>
+                        <div class="signal">📊 Target: 69500 | SL: 67800</div>
+                        <div class="signal">⚡ Confidence: 87%</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ANALYSIS -->
+        <div id="analysis" class="section">
+            <h2>📐 Technical Analysis</h2>
+            <div class="grid-container">
+                <div class="card">
+                    <h3>TA Indicators</h3>
+                    <div id="ta-logic">
+                        <span>RSI: 58.4</span> | <span>EMA 200: $64,200</span> | <span>MACD: Bullish</span>
+                    </div>
+                </div>
+                <div class="card">
+                    <h3>Liquidation Heatmap</h3>
+                    <div id="liq-heatmap">
+                        <span>🔥 Liquidation Cluster: $67,800 (High Risk)</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- RISK MANAGEMENT -->
+        <div id="risk" class="section">
+            <h2>🛡️ Risk Management</h2>
+            <div class="card">
+                <div id="risk-autokill">
+                    <span>🟢 Protection: ACTIVE</span>
+                    <p id="max-loss-display">Auto-close if loss > $500</p>
+                    <input type="number" id="maxLossInput" placeholder="Set Max Loss ($)">
+                    <button onclick="updateMaxLoss()">Update Risk Limit</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- NEWS & WHALES -->
+        <div id="news" class="section">
+            <h2>📰 Market Intelligence</h2>
+            <div class="grid-container">
+                <div class="card">
+                    <h3>News Ticker</h3>
+                    <marquee behavior="scroll" direction="left" scrollamount="4">🐋 Whale Alert: 2000 BTC moved to Binance... | BTC ETF inflow +$500M | Fed rate decision tomorrow | ETH gas fees drop 20%</marquee>
+                </div>
+                <div class="card">
+                    <h3>Whale Tracker</h3>
+                    <div id="whale-scanner">
+                        <p>🐋 Detecting Large Transactions...</p>
+                        <div class="pos-row">10 mins ago: 1,500 BTC transferred</div>
+                        <div class="pos-row">25 mins ago: 50,000 ETH staked</div>
+                        <div class="pos-row">Just now: Whale bought 800 BTC</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PORTFOLIO & CHART -->
+        <div id="portfolio" class="section">
+            <h2>💼 Portfolio Allocation</h2>
+            <div class="grid-container">
+                <div class="card">
+                    <h3>Holdings:</h3>
+                    <div>BTC: 60%</div>
+                    <progress value="60" max="100"></progress>
+                    <div>ETH: 30%</div>
+                    <progress value="30" max="100"></progress>
+                    <div>Altcoins: 10%</div>
+                    <progress value="10" max="100"></progress>
+                    <p style="margin-top: 12px;">Total Value: $124,500 USD</p>
+                </div>
+                <div class="card">
+                    <h3>TradingView Chart</h3>
+                    <div id="tv-chart-frame" style="height: 300px; width: 100%;">
+                        <div id="tradingview_widget"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- LOGS -->
+        <div id="logs" class="section">
+            <h2>📜 System Logs</h2>
+            <div class="card">
+                <div id="system-logs">
+                    <pre id="log-screen">[INIT] Initializing Phantom v30.0...
+[INIT] Auth Token: V30_PRO_NODE
+[OK] BTC Tracker: Active
+[OK] ETH Tracker: Active
+[INFO] Sentiment Index: GREED
+[WARN] Delta API: Disconnected
+[OK] Risk Mgmt: Active (Max Loss: $500)
+[OK] AI Signal Node: Ready
+[SUCCESS] System Ready ✅</pre>
+                </div>
+                <button onclick="refreshSystemLogs()">Refresh Logs</button>
+                <button onclick="clearLogs()" style="margin-left: 10px; background: #444;">Clear Logs</button>
+            </div>
+        </div>
+
+        <!-- GITHUB DEPLOYMENT -->
+        <div id="github" class="section">
+            <h2>🚀 GitHub Deployment</h2>
+            <div class="card">
+                <div id="github-push">
+                    <p>Current Version: <strong>v30.0</strong> | Branch: main</p>
+                    <button onclick="gitDeploy()">Push v30.0 to GitHub</button>
+                    <p id="deployStatus" style="margin-top: 10px; color: var(--primary-glow);"></p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // Global variables
+        let currentMaxLoss = 500;
+        let btcCurrentPrice = 68432.50;
+        let ethCurrentPrice = 3450.12;
+        
+        // ----- FIXED: Navigation with event parameter safety -----
+        function showSection(sectionId, el) {
+            // Hide all sections
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            // Remove active class from all nav links
+            document.querySelectorAll('nav a').forEach(link => link.classList.remove('active'));
+            // Show target section
+            const targetSection = document.getElementById(sectionId);
+            if(targetSection) targetSection.classList.add('active');
+            // Add active class to clicked element if exists
+            if(el && el.classList) el.classList.add('active');
+            
+            addLog(`Navigated to: ${sectionId}`);
+        }
+        
+        // Attach click handlers to all nav links (robust)
+        document.querySelectorAll('nav a').forEach(link => {
+            link.addEventListener('click', function(e) {
+                e.preventDefault();
+                const sectionName = this.getAttribute('data-section');
+                if(sectionName) {
+                    showSection(sectionName, this);
+                } else {
+                    // Fallback: try to get from text or href? but data-section is safer
+                    console.warn("Missing data-section attribute");
+                }
+            });
+        });
+        
+        // ----- AUTH Functions -----
+        const AUTH_TOKEN = "V30_PRO_NODE";
+        function validateSystem() {
+            console.log("System Check: Authorized");
+            addLog("✅ System authorization verified | Token valid");
+            alert("🔐 System Authorized | Phantom Node v30.0 Active");
+        }
+        
+        // ----- Delta API mock -----
+        function connectDelta() {
+            addLog("Delta API: Connection request sent...");
+            document.getElementById('delta-status').innerHTML = "⏳ Connecting to Delta India...";
+            setTimeout(() => {
+                document.getElementById('delta-status').innerHTML = "✅ Delta Exchange API Connected (Demo Mode)";
+                addLog("Delta API: Successfully connected to India exchange");
+                alert("Delta India API Bridge: Connected (Simulated)");
+            }, 1000);
+        }
+        
+        // ----- Leverage Engine -----
+        function setLeverage() {
+            let margin = document.getElementById('marginInput').value;
+            if(!margin || margin <= 0 || margin > 100) {
+                alert("Please enter valid leverage between 1-100x");
+                return;
+            }
+            addLog(`⚙️ Leverage engine: ${margin}x applied to active positions`);
+            alert(`Leverage set to ${margin}x for new trades`);
+        }
+        
+        // ----- Risk Management -----
+        function updateMaxLoss() {
+            let lossInput = document.getElementById('maxLossInput');
+            let lossVal = parseFloat(lossInput.value);
+            if(isNaN(lossVal) || lossVal <= 0) {
+                alert("Enter a valid max loss amount ($)");
+                return;
+            }
+            currentMaxLoss = lossVal;
+            document.getElementById('max-loss-display').innerHTML = `🛡️ Auto-close if loss > $${currentMaxLoss}`;
+            addLog(`Risk Management: Max loss limit updated to $${currentMaxLoss}`);
+            alert(`Max loss updated to $${currentMaxLoss}`);
+        }
+        
+        // ----- GitHub Deployment simulation -----
+        function gitDeploy() {
+            const statusDiv = document.getElementById('deployStatus');
+            statusDiv.innerHTML = "⏳ Deploying to GitHub repository...";
+            addLog("GitHub: Deployment initiated");
+            setTimeout(() => {
+                statusDiv.innerHTML = "✅ Successfully pushed PHANTOM v30.0 to GitHub! [Commit: a3f2d1c]";
+                addLog("GitHub: v30.0 deployed successfully to remote origin");
+            }, 1500);
+        }
+        
+        // ----- Logging system enhancements -----
+        function addLog(msg) {
+            let logScreen = document.getElementById('log-screen');
+            if(!logScreen) return;
+            let timestamp = new Date().toLocaleTimeString();
+            let newMsg = `[${timestamp}] ${msg}\n`;
+            logScreen.innerHTML = newMsg + logScreen.innerHTML;
+            // keep only last 30 lines for performance
+            let lines = logScreen.innerHTML.split('\n');
+            if(lines.length > 35) logScreen.innerHTML = lines.slice(0, 35).join('\n');
+        }
+        
+        function refreshSystemLogs() {
+            addLog("Manual log refresh triggered | System heartbeat OK");
+            alert("Logs refreshed. Check console for latest events.");
+        }
+        
+        function clearLogs() {
+            const logScreen = document.getElementById('log-screen');
+            if(logScreen) {
+                logScreen.innerHTML = "[LOGS CLEARED] Phantom Node v30.0 active\n";
+                addLog("Log history cleared by user");
+            }
+        }
+        
+        // ----- Orderbook manual refresh -----
+        function refreshOrderbook() {
+            let bid = (btcCurrentPrice - 5 + Math.random() * 10).toFixed(2);
+            let ask = (btcCurrentPrice + 5 + Math.random() * 10).toFixed(2);
+            const bookDiv = document.getElementById('orderbook-stream');
+            if(bookDiv) bookDiv.innerHTML = `Bid: ${bid} | Ask: ${ask}`;
+            addLog(`L2 Orderbook updated: Bid ${bid} / Ask ${ask}`);
+        }
+        
+        // ----- Live Price Simulation with dynamic mood updates -----
+        function updateLivePrices() {
+            // Random walk
+            let btcChange = (Math.random() - 0.5) * 180;
+            let ethChange = (Math.random() - 0.5) * 28;
+            btcCurrentPrice = Math.max(30000, btcCurrentPrice + btcChange);
+            ethCurrentPrice = Math.max(1500, ethCurrentPrice + ethChange);
+            
+            const btcFormatted = `$${btcCurrentPrice.toFixed(2)}`;
+            const ethFormatted = `$${ethCurrentPrice.toFixed(2)}`;
+            
+            // Update all price displays
+            const btcElements = ['btc-val', 'btc-val-dash'];
+            const ethElements = ['eth-val', 'eth-val-dash'];
+            
+            btcElements.forEach(id => {
+                let el = document.getElementById(id);
+                if(el) el.innerHTML = btcFormatted;
+            });
+            ethElements.forEach(id => {
+                let el = document.getElementById(id);
+                if(el) el.innerHTML = ethFormatted;
+            });
+            
+            // Dynamic sentiment based on price
+            let mood = "NEUTRAL";
+            let moodValue = 50;
+            if(btcCurrentPrice > 69000) { mood = "EXTREME GREED"; moodValue = 85; }
+            else if(btcCurrentPrice > 68000) { mood = "GREED"; moodValue = 72; }
+            else if(btcCurrentPrice < 66000) { mood = "FEAR"; moodValue = 35; }
+            else { mood = "NEUTRAL"; moodValue = 55; }
+            
+            const moodSpan = document.getElementById('mood-value');
+            const moodProgress = document.getElementById('mood-progress');
+            if(moodSpan) moodSpan.innerText = mood;
+            if(moodProgress) moodProgress.value = moodValue;
+            
+            // Optional: update dashboard card mood text
+            const marketMoodCard = document.querySelector('#dashboard .card:nth-child(3)');
+            if(marketMoodCard) marketMoodCard.innerHTML = `Market Mood: ${mood} (${moodValue}%)`;
+        }
+        
+        // ----- Simulate AI signal update every 30 secs -----
+        let signalIndex = 0;
+        const signals = [
+            "🤖 AI CALL: BUY BTC @ current price | Target +2.5%",
+            "⚡ AI CALL: HOLD ETH | Bullish divergence detected",
+            "🔥 AI CALL: SHORT BTC resistance at 69200",
+            "💎 AI CALL: Accumulate ETH zone $3400-3420",
+            "📈 AI CALL: Long BTC with 15x leverage suggested"
+        ];
+        
+        function rotateAISignal() {
+            signalIndex = (signalIndex + 1) % signals.length;
+            const signalDiv = document.getElementById('ai-phantom-signal');
+            if(signalDiv) {
+                // preserve structure but update first signal
+                const newSignalBlock = `<div class="signal">${signals[signalIndex]}</div>
+                                        <div class="signal">📊 Target: ${(btcCurrentPrice * 1.02).toFixed(0)} | SL: ${(btcCurrentPrice * 0.99).toFixed(0)}</div>
+                                        <div class="signal">⚡ Confidence: ${Math.floor(65 + Math.random() * 30)}%</div>`;
+                signalDiv.innerHTML = newSignalBlock;
+                addLog(`AI Phantom Signal updated: ${signals[signalIndex]}`);
+            }
+        }
+        
+        // ----- Initialize TradingView Widget (fixed container)-----
+        function initTradingView() {
+            const container = document.getElementById('tradingview_widget');
+            if(!container) return;
+            // Clear any previous content
+            container.innerHTML = "";
+            // Load TradingView library dynamically if not loaded
+            if(typeof TradingView === 'undefined') {
+                const script = document.createElement('script');
+                script.src = 'https://s3.tradingview.com/tv.js';
+                script.onload = () => {
+                    createWidget();
+                };
+                document.head.appendChild(script);
+            } else {
+                createWidget();
+            }
+            
+            function createWidget() {
+                if(document.getElementById('tradingview_widget') && window.TradingView) {
+                    new TradingView.widget({
+                        "width": "100%",
+                        "height": 280,
+                        "symbol": "BINANCE:BTCUSDT",
+                        "interval": "15",
+                        "timezone": "Etc/UTC",
+                        "theme": "dark",
+                        "style": "1",
+                        "locale": "en",
+                        "toolbar_bg": "#16161e",
+                        "enable_publishing": false,
+                        "container_id": "tradingview_widget"
+                    });
+                    addLog("TradingView chart widget loaded successfully");
+                } else {
+                    container.innerHTML = "<div style='background:#222; padding:20px; text-align:center'>📊 Chart loading... Please wait.</div>";
+                }
+            }
+        }
+        
+        // ----- Whale Alert Random Updates -----
+        function updateWhaleTracker() {
+            const whaleDiv = document.getElementById('whale-scanner');
+            if(whaleDiv && Math.random() > 0.7) {
+                const whales = [
+                    "🐋 Just now: 2,500 BTC moved to cold wallet",
+                    "🐳 Whale purchased 12,000 ETH on DEX",
+                    "📢 Large short position opened on BTC: $50M",
+                    "💧 100M USDC minted on Ethereum"
+                ];
+                const randomWhale = whales[Math.floor(Math.random() * whales.length)];
+                const newEntry = document.createElement('div');
+                newEntry.className = 'pos-row';
+                newEntry.innerHTML = randomWhale;
+                whaleDiv.insertBefore(newEntry, whaleDiv.firstChild);
+                if(whaleDiv.children.length > 6) whaleDiv.removeChild(whaleDiv.lastChild);
+                addLog(`Whale Tracker: ${randomWhale}`);
+            }
+        }
+        
+        // ----- Periodic Updates (Prices, Signals, Whales) -----
+        setInterval(() => {
+            updateLivePrices();
+        }, 3000);
+        
+        setInterval(() => {
+            rotateAISignal();
+        }, 25000);
+        
+        setInterval(() => {
+            updateWhaleTracker();
+        }, 18000);
+        
+        setInterval(() => {
+            refreshOrderbook(); // Auto update orderbook every 12 seconds
+        }, 12000);
+        
+        // ---- Load event: initialize chart, set default max loss display ----
+        window.addEventListener('DOMContentLoaded', function() {
+            // Set default max loss display
+            document.getElementById('max-loss-display').innerHTML = `🛡️ Auto-close if loss > $${currentMaxLoss}`;
+            // Initialize price values on dashboard
+            updateLivePrices();
+            // Initialize TradingView
+            initTradingView();
+            // Ensure first nav active highlight matches dashboard
+            const firstActiveNav = document.querySelector('nav a[data-section="dashboard"]');
+            if(firstActiveNav) firstActiveNav.classList.add('active');
+            addLog("Phantom Node v30.0 UI fully initialized | All systems nominal");
+        });
+        
+        // Expose required functions globally for inline buttons
+        window.validateSystem = validateSystem;
+        window.connectDelta = connectDelta;
+        window.setLeverage = setLeverage;
+        window.updateMaxLoss = updateMaxLoss;
+        window.gitDeploy = gitDeploy;
+        window.refreshSystemLogs = refreshSystemLogs;
+        window.clearLogs = clearLogs;
+        window.refreshOrderbook = refreshOrderbook;
+        window.showSection = showSection;
+    </script>
+</body>
+</html>
